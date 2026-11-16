@@ -48,6 +48,24 @@ defmodule Assent.HTTPAdapter.HttpcTest do
       assert {"x-header", "value"} in headers
     end
 
+    test "with UTF-8 response header and body" do
+      header = "héllo 👋"
+      body = "héllo 👋"
+
+      TestServer.HTTP.handle(
+        to: fn conn ->
+          conn
+          |> Plug.Conn.put_resp_header("x-name", header)
+          |> Plug.Conn.send_resp(200, body)
+        end
+      )
+
+      assert {:ok, %HTTPResponse{headers: headers, body: ^body}} =
+               Httpc.request(:get, TestServer.HTTP.url(), nil, [], @httpc_opts)
+
+      assert {"x-name", header} in headers
+    end
+
     test "with redirect response" do
       _instance = TestServer.HTTP.start!()
       location = TestServer.HTTP.url("/redirected")
@@ -93,6 +111,33 @@ defmodule Assent.HTTPAdapter.HttpcTest do
                  [
                    {"content-type", "application/x-www-form-urlencoded"}
                  ],
+                 @httpc_opts
+               )
+    end
+
+    test "with UTF-8 POST request header and body" do
+      header = "héllo 👋"
+      body = "héllo 👋"
+
+      TestServer.HTTP.handle(
+        method: :post,
+        to: fn conn ->
+          {:ok, request_body, conn} = Plug.Conn.read_body(conn, [])
+
+          assert Plug.Conn.get_req_header(conn, "x-name") == [header]
+          assert request_body == body
+          assert Plug.Conn.get_req_header(conn, "content-length") == ["11"]
+
+          Plug.Conn.send_resp(conn, 200, "")
+        end
+      )
+
+      assert {:ok, %HTTPResponse{status: 200}} =
+               Httpc.request(
+                 :post,
+                 TestServer.HTTP.url(),
+                 body,
+                 [{"x-name", header}],
                  @httpc_opts
                )
     end
