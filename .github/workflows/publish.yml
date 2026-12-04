@@ -16,8 +16,10 @@ jobs:
     needs: test
     runs-on: ubuntu-latest
     name: Publish release
-    env:
-      HEX_API_KEY: ${{secrets.HEX_API_KEY}}
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4.4.0
         with:
