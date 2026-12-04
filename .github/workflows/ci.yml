@@ -36,6 +36,7 @@ jobs:
             deps
           key: ${{ runner.os }}-mix-${{ env.cache-name }}-${{ hashFiles('mix.lock') }}
       - run: mix deps.get
+      - run: mix hex.audit
       - run: mix compile --warnings-as-errors
       - run: mix credo --strict --ignore design.tagtodo
       - run: mix format --check-formatted
