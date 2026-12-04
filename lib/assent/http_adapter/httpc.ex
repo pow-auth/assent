@@ -50,14 +50,25 @@ defmodule Assent.HTTPAdapter.Httpc do
       |> Keyword.put_new(:autoredirect, false)
       |> parse_httpc_ssl_opts(url)
 
-    method
-    |> :httpc.request(request, opts, [])
-    |> format_response()
+    case :httpc.request(method, request, opts, []) do
+      {:ok, {{_, status, _}, headers, body}} ->
+        headers =
+          Enum.map(headers, fn {key, value} ->
+            {IO.iodata_to_binary(key), IO.iodata_to_binary(value)}
+          end)
+
+        body = IO.iodata_to_binary(body)
+
+        {:ok, %HTTPResponse{status: status, headers: headers, body: body}}
+
+      {:error, error} ->
+        {:error, error}
+    end
   end
 
   defp httpc_request(url, body, headers) do
-    url = to_charlist(url)
-    headers = Enum.map(headers, fn {k, v} -> {to_charlist(k), to_charlist(v)} end)
+    url = :binary.bin_to_list(url)
+    headers = Enum.map(headers, fn {k, v} -> {:binary.bin_to_list(k), :binary.bin_to_list(v)} end)
 
     do_httpc_request(url, body, headers)
   end
@@ -66,7 +77,6 @@ defmodule Assent.HTTPAdapter.Httpc do
 
   defp do_httpc_request(url, body, headers) do
     {content_type, headers} = split_content_type_headers(headers)
-    body = to_charlist(body)
     headers = set_content_length_header(headers, body)
 
     {url, headers, content_type, body}
@@ -82,22 +92,13 @@ defmodule Assent.HTTPAdapter.Httpc do
   defp set_content_length_header(headers, body) do
     case List.keyfind(headers, ~c"content-length", 0) do
       nil ->
-        length = body |> IO.iodata_length() |> Integer.to_string()
+        length = body |> byte_size() |> Integer.to_string()
         [{~c"content-length", length} | headers]
 
       _ ->
         headers
     end
   end
-
-  defp format_response({:ok, {{_, status, _}, headers, body}}) do
-    headers = for {key, value} <- headers, do: {to_string(key), to_string(value)}
-    body = IO.iodata_to_binary(body)
-
-    {:ok, %HTTPResponse{status: status, headers: headers, body: body}}
-  end
-
-  defp format_response({:error, error}), do: {:error, error}
 
   defp parse_httpc_ssl_opts(opts, url) do
     uri = URI.parse(url)
