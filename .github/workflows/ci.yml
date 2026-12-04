@@ -1,24 +1,33 @@
 name: CI
 
 on:
-  push: 
+  push:
     branches: [ main ]
   pull_request:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
+  actions:
+    uses: $/.github/workflows/actions.yml
+
   lint:
+    needs: actions
     runs-on: ubuntu-latest
     name: Linter
     env:
       MIX_ENV: test
     steps:
-      - uses: actions/checkout@v3
-      - uses: erlef/setup-beam@v1
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1.24.1
         with:
           otp-version: "29"
           elixir-version: "1.20"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v4.3.0
         env:
           cache-name: ${{ github.event.repository.name }}-plt
         with:
@@ -27,24 +36,28 @@ jobs:
             deps
           key: ${{ runner.os }}-mix-${{ env.cache-name }}-${{ hashFiles('mix.lock') }}
       - run: mix deps.get
+      - run: mix hex.audit
       - run: mix compile --warnings-as-errors
       - run: mix credo --strict --ignore design.tagtodo
       - run: mix format --check-formatted
       - run: mix dialyzer --format github
 
   integration-server:
+    needs: actions
     runs-on: ubuntu-latest
     name: Integration server
     defaults:
       run:
         working-directory: integration
     steps:
-      - uses: actions/checkout@v3
-      - uses: erlef/setup-beam@v1
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1.24.1
         with:
           otp-version: "29"
           elixir-version: "1.20"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v4.3.0
         env:
           cache-name: integration-server
         with:
@@ -58,6 +71,7 @@ jobs:
       - run: mix dialyzer --format github
 
   test:
+    needs: actions
     strategy:
       matrix:
         version:
@@ -70,8 +84,10 @@ jobs:
     env:
       MIX_ENV: test
     steps:
-      - uses: actions/checkout@v3
-      - uses: erlef/setup-beam@v1
+      - uses: actions/checkout@v4.4.0
+        with:
+          persist-credentials: false
+      - uses: erlef/setup-beam@v1.24.1
         with:
           otp-version: ${{matrix.version.otp}}
           elixir-version: ${{matrix.version.elixir}}
