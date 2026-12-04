@@ -4,7 +4,12 @@ defmodule Assent.Strategy.Auth0 do
 
   ## Configuration
 
-    * `:base_url` - the Auth0 base URL, required
+    * `:base_url` - the Auth0 issuer URL, required
+
+  > ### Important {: .warning}
+  >
+  > The `:base_url` must exactly match the `issuer` in Auth0's
+  > `.well-known/openid-configuration` response, including the issuer’s trailing slash.
 
   See `Assent.Strategy.OIDC` for more.
 
@@ -13,7 +18,7 @@ defmodule Assent.Strategy.Auth0 do
       config = [
         client_id: "REPLACE_WITH_CLIENT_ID",
         client_secret: "REPLACE_WITH_CLIENT_SECRET",
-        base_url: "https://my-domain.auth0.com",
+        base_url: "https://my-domain.auth0.com/",
         redirect_uri: "http://localhost:4000/auth/callback"
       ]
   """

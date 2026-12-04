@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.1 (TBA)
+
+### Changes
+
+* `Assent.Strategy.Auth0` documentation clarified that `:base_url` must include a trailing slash to match Auth0's issuer
+
 ## v0.4.0 (2026-11-07)
 
 Now requires Elixir 1.18 / OTP 26.
