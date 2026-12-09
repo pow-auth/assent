@@ -1,7 +1,8 @@
 defmodule Assent.HTTPAdapter.ReqTest do
   use ExUnit.Case
-
   doctest Assent.HTTPAdapter.Req
+
+  import ExUnit.CaptureLog
 
   alias Assent.HTTPAdapter.{HTTPResponse, Req}
   alias Elixir.Req.{FinchSupervisor, TransportError}
@@ -119,8 +120,10 @@ defmodule Assent.HTTPAdapter.ReqTest do
           transport_opts: [cacerts: TestServer.HTTP.cacerts()]
         )
 
-      assert {:error, %TransportError{reason: {:tls_alert, _bad_certificate}}} =
-               Req.request(:get, bad_host_url, nil, [], req_opts)
+      assert capture_log(fn ->
+               assert {:error, %TransportError{reason: {:tls_alert, _bad_certificate}}} =
+                        Req.request(:get, bad_host_url, nil, [], req_opts)
+             end) =~ ":hostname_check_failed"
     end
 
     test "with HTTPS request with bad certificate and disabled verification" do
