@@ -48,7 +48,7 @@ defmodule Assent.HTTPAdapter.Httpc do
     opts =
       opts
       |> Keyword.put_new(:autoredirect, false)
-      |> parse_httpc_ssl_opts(url)
+      |> parse_httpc_ssl_opts()
 
     case :httpc.request(method, request, opts, []) do
       {:ok, {{_, status, _}, headers, body}} ->
@@ -93,6 +93,7 @@ defmodule Assent.HTTPAdapter.Httpc do
     case List.keyfind(headers, ~c"content-length", 0) do
       nil ->
         length = body |> byte_size() |> Integer.to_string()
+
         [{~c"content-length", length} | headers]
 
       _ ->
@@ -100,28 +101,19 @@ defmodule Assent.HTTPAdapter.Httpc do
     end
   end
 
-  defp parse_httpc_ssl_opts(opts, url) do
-    uri = URI.parse(url)
+  defp parse_httpc_ssl_opts(opts) do
+    ssl_opts =
+      [
+        customize_hostname_check: [
+          match_fun: :public_key.pkix_verify_hostname_match_fun(:https)
+        ],
+        verify: :verify_peer
+      ]
+      |> Keyword.merge(Keyword.get(opts, :ssl, []))
+      |> validate_verify_option!()
+      |> put_cacerts()
 
-    case uri.scheme do
-      "https" ->
-        Keyword.put(opts, :ssl, ssl_opts(opts))
-
-      "http" ->
-        opts
-    end
-  end
-
-  defp ssl_opts(opts) do
-    [
-      customize_hostname_check: [
-        match_fun: :public_key.pkix_verify_hostname_match_fun(:https)
-      ],
-      verify: :verify_peer
-    ]
-    |> Keyword.merge(Keyword.get(opts, :ssl, []))
-    |> validate_verify_option!()
-    |> put_cacerts()
+    Keyword.put(opts, :ssl, ssl_opts)
   end
 
   defp validate_verify_option!(ssl_opts) do
@@ -131,7 +123,7 @@ defmodule Assent.HTTPAdapter.Httpc do
 
       other ->
         raise ArgumentError,
-              "expected `:verify` in `:ssl` options to be `:verify_peer`, got: #{inspect(other)}"
+              "expected :verify in :ssl options to be :verify_peer, got: #{inspect(other)}"
     end
   end
 

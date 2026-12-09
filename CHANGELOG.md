@@ -6,6 +6,7 @@
 
 * `Assent.Strategy.Auth0` documentation clarified that `:base_url` must include a trailing slash to match Auth0's issuer
 * `Assent.HTTPAdapter.Httpc` now handles UTF-8 in headers and body for requests and responses
+* `Assent.HTTPAdapter.Httpc` now verifies TLS on HTTP to HTTPS redirects when `autoredirect: true` is set in the adapter options
 
 ## v0.4.0 (2026-11-07)
 
