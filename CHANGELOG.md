@@ -4,6 +4,7 @@
 
 ### Changes
 
+* The `Assent.Strategy.Slack` `:team_id` config option has been deprecated
 * `Assent.Strategy.Auth0` documentation clarified that `:base_url` must include a trailing slash to match Auth0's issuer
 * `Assent.HTTPAdapter.Httpc` now handles UTF-8 in headers and body for requests and responses
 

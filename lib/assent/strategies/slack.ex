@@ -5,11 +5,6 @@ defmodule Assent.Strategy.Slack do
   The Slack user endpoint does not provide data on email verification, email is
   considered unverified.
 
-  ## Configuration
-
-    * `:team_id` - the team ID to restrict authorization for, optional,
-      defaults to nil
-
   See `Assent.Strategy.OIDC` for more.
 
   ## Usage
@@ -19,21 +14,6 @@ defmodule Assent.Strategy.Slack do
         client_secret: "REPLACE_WITH_CLIENT_SECRET",
         redirect_uri: "http://localhost:4000/auth/callback"
       ]
-
-  By default, the user can decide what team should be used for authorization.
-  If you want to limit to a specific team, please pass a team ID to the
-  configuration:
-
-      config = [
-        client_id: "REPLACE_WITH_CLIENT_ID",
-        client_secret: "REPLACE_WITH_CLIENT_SECRET",
-        team_id: "REPLACE_WITH_TEAM_ID",
-        redirect_uri: "http://localhost:4000/auth/callback"
-      ]
-
-  This value will be not be used if you set a `authorization_params` key.
-  Instead you should set `team: TEAM_ID` in the `authorization_params` keyword
-  list.
   """
   use Assent.Strategy.OIDC.Base
 
@@ -41,17 +21,23 @@ defmodule Assent.Strategy.Slack do
   def default_config(config) do
     [
       base_url: "https://slack.com",
-      authorization_params: authorization_params(config),
+      authorization_params: [scope: "email profile"] ++ team_id(config),
       client_authentication_method: :client_secret_post
     ]
   end
 
-  defp authorization_params(config) do
-    default = [scope: "openid email profile"]
-
+  # Remove in next minor or major release
+  defp team_id(config) do
     case Keyword.fetch(config, :team_id) do
-      {:ok, team_id} -> Keyword.put(default, :team, team_id)
-      :error -> default
+      {:ok, team_id} ->
+        IO.warn(
+          "The :team_id option is deprecated and will be removed in a later release. Set authorization_params with the team hint instead: authorization_params: [scope: \"email profile\", team: TEAM_ID]"
+        )
+
+        [team: team_id]
+
+      :error ->
+        []
     end
   end
 end
